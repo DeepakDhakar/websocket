@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { WebSocketService } from '../services/websocket.service';
@@ -8,12 +8,17 @@ import { WebSocketService } from '../services/websocket.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="notification-container">
+    <div class="notification-container" [class.dark-mode]="isDarkMode">
       <div class="notification-header">
         <h2><i class="fas fa-bell"></i> Real-time Notifications</h2>
-        <div class="connection-status" [class.connected]="isConnected" [class.disconnected]="!isConnected">
-          <span class="status-dot"></span>
-          {{ isConnected ? 'Connected' : 'Disconnected' }}
+        <div class="header-controls">
+          <div class="connection-status" [class.connected]="isConnected" [class.disconnected]="!isConnected">
+            <span class="status-dot"></span>
+            {{ isConnected ? 'Connected' : 'Disconnected' }}
+          </div>
+          <button class="sound-toggle-btn" (click)="toggleSound()" [class.active]="soundEnabled">
+            <i class="fas" [class.fa-volume-up]="soundEnabled" [class.fa-volume-mute]="!soundEnabled"></i>
+          </button>
         </div>
       </div>
       
@@ -48,6 +53,26 @@ import { WebSocketService } from '../services/websocket.service';
         </button>
       </div>
 
+      <div class="notification-history">
+        <h3><i class="fas fa-history"></i> Recent Activity</h3>
+        <div class="history-list" *ngIf="notificationHistory.length > 0; else noHistory">
+          <div class="history-item" *ngFor="let item of notificationHistory; trackBy: trackByIndex" 
+               [class.fade-in]="item.isNew">
+            <div class="history-content">
+              <span class="history-action">{{ item.action }}</span>
+              <span class="history-time">{{ item.timestamp | date:'short' }}</span>
+            </div>
+            <div class="history-count">{{ item.count }}</div>
+          </div>
+        </div>
+        <ng-template #noHistory>
+          <div class="no-history">
+            <i class="fas fa-inbox"></i>
+            <p>No recent activity</p>
+          </div>
+        </ng-template>
+      </div>
+
       <div class="info-section">
         <h3>How it works:</h3>
         <ul>
@@ -55,6 +80,7 @@ import { WebSocketService } from '../services/websocket.service';
           <li>Automatic updates when notifications change</li>
           <li>Simulated notifications every 10 seconds (30% chance)</li>
           <li>Manual controls to test the functionality</li>
+          <li>Sound notifications when enabled</li>
         </ul>
       </div>
     </div>
@@ -68,6 +94,13 @@ import { WebSocketService } from '../services/websocket.service';
       border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
       font-family: 'Inter', sans-serif;
+      transition: all 0.3s ease;
+    }
+
+    .notification-container.dark-mode {
+      background: #1e1e2e;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      color: #e0e0e0;
     }
 
     .notification-header {
@@ -79,15 +112,61 @@ import { WebSocketService } from '../services/websocket.service';
       border-bottom: 2px solid #f0f0f0;
     }
 
+    .dark-mode .notification-header {
+      border-bottom-color: #3a3a4a;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
     .notification-header h2 {
       margin: 0;
       color: #2c3e50;
       font-weight: 600;
     }
 
+    .dark-mode .notification-header h2 {
+      color: #e0e0e0;
+    }
+
     .notification-header h2 i {
       color: #3498db;
       margin-right: 0.5rem;
+    }
+
+    .sound-toggle-btn {
+      background: rgba(52, 152, 219, 0.1);
+      border: 2px solid rgba(52, 152, 219, 0.3);
+      color: #3498db;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .sound-toggle-btn:hover {
+      background: rgba(52, 152, 219, 0.2);
+      border-color: rgba(52, 152, 219, 0.5);
+      transform: scale(1.1);
+    }
+
+    .sound-toggle-btn.active {
+      background: #3498db;
+      color: white;
+      border-color: #3498db;
+    }
+
+    .dark-mode .sound-toggle-btn {
+      background: rgba(52, 152, 219, 0.2);
+      border-color: rgba(52, 152, 219, 0.4);
     }
 
     .connection-status {
@@ -142,6 +221,11 @@ import { WebSocketService } from '../services/websocket.service';
       margin-bottom: 2rem;
       position: relative;
       overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .dark-mode .notification-count-card {
+      background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
     }
 
     .notification-count-card::before {
@@ -245,6 +329,123 @@ import { WebSocketService } from '../services/websocket.service';
       transform: translateY(-2px);
     }
 
+    .dark-mode .btn-primary {
+      background-color: #4a90e2;
+    }
+
+    .dark-mode .btn-success {
+      background-color: #2ecc71;
+    }
+
+    .dark-mode .btn-danger {
+      background-color: #e67e22;
+    }
+
+    .notification-history {
+      margin-bottom: 2rem;
+    }
+
+    .notification-history h3 {
+      margin: 0 0 1rem 0;
+      color: #2c3e50;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .dark-mode .notification-history h3 {
+      color: #e0e0e0;
+    }
+
+    .notification-history h3 i {
+      color: #3498db;
+    }
+
+    .history-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .dark-mode .history-list {
+      border-color: #3a3a4a;
+      background: #2a2a3a;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #e0e0e0;
+      transition: all 0.3s ease;
+    }
+
+    .dark-mode .history-item {
+      border-bottom-color: #3a3a4a;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item:hover {
+      background: #f0f0f0;
+    }
+
+    .dark-mode .history-item:hover {
+      background: #3a3a4a;
+    }
+
+    .history-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .history-action {
+      font-weight: 500;
+      color: #2c3e50;
+    }
+
+    .dark-mode .history-action {
+      color: #e0e0e0;
+    }
+
+    .history-time {
+      font-size: 0.8rem;
+      color: #7f8c8d;
+    }
+
+    .dark-mode .history-time {
+      color: #bdc3c7;
+    }
+
+    .history-count {
+      font-weight: 600;
+      color: #3498db;
+      font-size: 1.1rem;
+    }
+
+    .no-history {
+      text-align: center;
+      padding: 2rem;
+      color: #7f8c8d;
+    }
+
+    .dark-mode .no-history {
+      color: #bdc3c7;
+    }
+
+    .no-history i {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
     .info-section {
       background-color: #f8f9fa;
       padding: 1.5rem;
@@ -252,10 +453,19 @@ import { WebSocketService } from '../services/websocket.service';
       border-left: 4px solid #3498db;
     }
 
+    .dark-mode .info-section {
+      background-color: #2a2a3a;
+      border-left-color: #4a90e2;
+    }
+
     .info-section h3 {
       margin: 0 0 1rem 0;
       color: #2c3e50;
       font-weight: 600;
+    }
+
+    .dark-mode .info-section h3 {
+      color: #e0e0e0;
     }
 
     .info-section ul {
@@ -267,6 +477,10 @@ import { WebSocketService } from '../services/websocket.service';
       margin-bottom: 0.5rem;
       color: #5a6c7d;
       line-height: 1.5;
+    }
+
+    .dark-mode .info-section li {
+      color: #bdc3c7;
     }
 
     @media (max-width: 768px) {
@@ -292,23 +506,60 @@ import { WebSocketService } from '../services/websocket.service';
   `]
 })
 export class NotificationCounterComponent implements OnInit, OnDestroy {
+  @Input() isDarkMode = false;
+  
   notificationCount = 0;
   previousCount = 0;
   isConnected = false;
+  soundEnabled = true;
+  notificationHistory: Array<{
+    action: string;
+    count: number;
+    timestamp: Date;
+    isNew: boolean;
+  }> = [];
+  
   private subscriptions: Subscription[] = [];
+  private audio?: HTMLAudioElement;
 
-  constructor(private webSocketService: WebSocketService) {}
+  constructor(private webSocketService: WebSocketService) {
+    // Load sound preference from localStorage
+    const savedSound = localStorage.getItem('soundEnabled');
+    this.soundEnabled = savedSound !== 'false';
+    
+    // Create audio element for notification sound
+    this.audio = new Audio();
+    this.audio.src = 'data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmUdBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT';
+  }
 
   ngOnInit(): void {
     // Subscribe to notification count updates
     const countSub = this.webSocketService.getNotificationCount().subscribe(count => {
       this.previousCount = this.notificationCount;
+      const isIncrease = count > this.notificationCount;
       this.notificationCount = count;
+      
+      // Add to history
+      if (this.previousCount !== count) {
+        this.addToHistory(
+          isIncrease ? 'Notification received' : 'Count updated',
+          count
+        );
+        
+        // Play sound if enabled and count increased
+        if (isIncrease && this.soundEnabled) {
+          this.playNotificationSound();
+        }
+      }
     });
 
     // Subscribe to connection status updates
     const statusSub = this.webSocketService.getConnectionStatus().subscribe(status => {
       this.isConnected = status;
+      this.addToHistory(
+        status ? 'Connected to server' : 'Disconnected from server',
+        this.notificationCount
+      );
     });
 
     this.subscriptions.push(countSub, statusSub);
@@ -320,6 +571,7 @@ export class NotificationCounterComponent implements OnInit, OnDestroy {
 
   requestCount(): void {
     this.webSocketService.requestNotificationCount();
+    this.addToHistory('Count refreshed', this.notificationCount);
   }
 
   async incrementNotification(): Promise<void> {
@@ -338,6 +590,7 @@ export class NotificationCounterComponent implements OnInit, OnDestroy {
       
       const data = await response.json();
       console.log('Notification incremented:', data);
+      this.addToHistory('Notification added manually', this.notificationCount + 1);
     } catch (error) {
       console.error('Error incrementing notification:', error);
     }
@@ -359,8 +612,52 @@ export class NotificationCounterComponent implements OnInit, OnDestroy {
       
       const data = await response.json();
       console.log('Notifications reset:', data);
+      this.addToHistory('Notifications reset', 0);
     } catch (error) {
       console.error('Error resetting notifications:', error);
+    }
+  }
+
+  toggleSound(): void {
+    this.soundEnabled = !this.soundEnabled;
+    localStorage.setItem('soundEnabled', this.soundEnabled.toString());
+    this.addToHistory(
+      this.soundEnabled ? 'Sound enabled' : 'Sound disabled',
+      this.notificationCount
+    );
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  private addToHistory(action: string, count: number): void {
+    const historyItem = {
+      action,
+      count,
+      timestamp: new Date(),
+      isNew: true
+    };
+    
+    this.notificationHistory.unshift(historyItem);
+    
+    // Keep only last 10 items
+    if (this.notificationHistory.length > 10) {
+      this.notificationHistory = this.notificationHistory.slice(0, 10);
+    }
+    
+    // Remove isNew flag after animation
+    setTimeout(() => {
+      historyItem.isNew = false;
+    }, 500);
+  }
+
+  private playNotificationSound(): void {
+    if (this.audio) {
+      this.audio.currentTime = 0;
+      this.audio.play().catch(error => {
+        console.log('Could not play notification sound:', error);
+      });
     }
   }
 } 
